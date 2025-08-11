@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lanchonete Souza - Cardápio Interativo</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Montserrat:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Montserrat', sans-serif;
+        }
+        .title-font {
+            font-family: 'Bebas Neue', cursive;
+        }
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #c026d3; /* Roxo */
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #a21caf; /* Roxo mais escuro */
+        }
+        .shake {
+            animation: shake 0.5s;
+        }
+        @keyframes shake {
+            10%, 90% { transform: translate3d(-1px, 0, 0); }
+            20%, 80% { transform: translate3d(2px, 0, 0); }
+            30%, 50%, 70% { transform: translate3d(-4px, 0, 0); }
+            40%, 60% { transform: translate3d(4px, 0, 0); }
+        }
+        #toast-notification.show {
+            transform: translateX(0);
+            visibility: visible;
+        }
+        .observation-box {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.5s ease-in-out;
+        }
+        .observation-box.open {
+            max-height: 100px; /* Altura suficiente para o textarea */
+        }
+        .add-to-cart-btn.clicked {
+            animation: click-effect 0.3s ease;
+        }
+        @keyframes click-effect {
+            0% { transform: scale(1); }
+            50% { transform: scale(0.9); }
+            100% { transform: scale(1); }
+        }
+        .quantity-badge {
+            transition: opacity 0.3s ease;
+        }
+    </style>
+</head>
+<body class="bg-gray-900 text-white">
+
+    <!-- Toast Notification -->
+    <div id="toast-notification" class="fixed top-5 right-5 bg-green-500 text-white py-3 px-5 rounded-lg shadow-lg transform translate-x-full invisible transition-all duration-500 ease-in-out z-50">
+        Pedido copiado! A abrir o WhatsApp...
+    </div>
+
+    <!-- Hero Section -->
+    <header class="h-screen bg-cover bg-center flex flex-col items-center justify-center text-center p-4" style="background-image: linear-gradient(rgba(0,0,0,0.7), rgba(0,0,0,0.7)), url('https://images.unsplash.com/photo-1568901346375-23c9450c58cd?q=80&w=1998&auto=format&fit=crop');">
+        <h1 class="title-font text-7xl md:text-9xl text-white" style="text-shadow: 4px 4px 8px rgba(0,0,0,0.5);">Lanchonete Souza</h1>
+        <p class="text-xl md:text-2xl mt-4 max-w-2xl text-gray-200">O lanche que você ama, agora a um clique de distância!</p>
+        <a href="#menu" class="mt-8 bg-fuchsia-600 hover:bg-fuchsia-700 text-white font-bold py-3 px-8 rounded-full text-lg transition-transform transform hover:scale-105 shadow-lg">
+            🍔 Ver Cardápio
+        </a>
+    </header>
+
+    <!-- Menu Section -->
+    <main id="menu" class="container mx-auto p-4 md:p-8">
+        <h2 class="title-font text-5xl md:text-6xl text-center text-fuchsia-500 mb-10">Nosso Cardápio</h2>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <!-- Coluna de Lanches -->
+            <div class="lg:col-span-2">
+                <!-- Lanches de Carne -->
+                <section id="lanches-carne" class="mb-12">
+                    <h3 class="title-font text-4xl text-fuchsia-400 mb-6">Lanches de Carne</h3>
+                    <div id="menu-carne-container" class="grid grid-cols-1 md:grid-cols-2 gap-6"></div>
+                </section>
+
+                <!-- Lanches de Frango -->
+                <section id="lanches-frango" class="mb-12">
+                    <h3 class="title-font text-4xl text-fuchsia-400 mb-6">Lanches com Frango</h3>
+                    <div id="menu-frango-container" class="grid grid-cols-1 md:grid-cols-2 gap-6"></div>
+                </section>
+                
+                 <!-- Porções e Bebidas -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                    <section id="porcoes">
+                        <h3 class="title-font text-4xl text-fuchsia-400 mb-6">Porções</h3>
+                        <div id="menu-porcoes-container" class="space-y-4"></div>
+                    </section>
+                    <section id="bebidas">
+                        <h3 class="title-font text-4xl text-fuchsia-400 mb-6">Bebidas</h3>
+                        <div id="menu-bebidas-container" class="space-y-4"></div>
+                    </section>
+                </div>
+            </div>
+
+            <!-- Coluna do Carrinho (Sticky) -->
+            <div class="lg:col-span-1">
+                <div id="cart" class="sticky top-8 bg-gray-800 rounded-xl shadow-2xl">
+                    <div class="p-6">
+                        <h3 class="title-font text-4xl text-white text-center mb-4">Seu Pedido</h3>
+                        <div id="cart-items" class="min-h-[150px] max-h-[40vh] overflow-y-auto pr-2"></div>
+                    </div>
+                    <div id="cart-footer" class="bg-gray-900 p-6 rounded-b-xl mt-4">
+                        <div class="flex justify-between items-center text-xl mb-2">
+                            <span>Itens:</span>
+                            <span id="cart-quantity">0</span>
+                        </div>
+                        <div class="flex justify-between items-center text-2xl font-bold mb-4">
+                            <span>Total:</span>
+                            <span id="cart-total">R$ 0,00</span>
+                        </div>
+                        <button id="checkout-button" class="w-full bg-green-500 hover:bg-green-600 text-white font-bold py-4 px-4 rounded-lg text-xl transition-all disabled:bg-gray-600 disabled:cursor-not-allowed flex items-center justify-center">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z" />
+                            </svg>
+                            Finalizar Pedido no WhatsApp
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+    
+    <footer class="text-center p-8 mt-12 border-t border-gray-700">
+        <p class="text-gray-400">&copy; 2024 Lanchonete Souza. Todos os direitos reservados.</p>
+    </footer>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const menuData = {
+                carne: [
+                    { name: 'Queijo-quente', price: 8.00, desc: 'PÃO, QUEIJO' },
+                    { name: 'Misto-quente', price: 10.00, desc: 'PÃO, PRESUNTO E QUEIJO' },
+                    { name: 'Hambúrguer', price: 12.00, desc: 'PÃO, CARNE, ALFACE, TOMATE, MILHO E BATATA PALHA' },
+                    { name: 'X-Burger', price: 15.00, desc: 'PÃO, CARNE, QUEIJO, ALFACE, TOMATE, MILHO E BATATA PALHA' },
+                    { name: 'Catupity-Burg', price: 15.00, desc: 'PÃO, CARNE, CATUPIRY, ALFACE, TOMATE, MILHO E BATATA PALHA' },
+                    { name: 'Cheddar-Burg', price: 15.00, desc: 'PÃO, CARNE, CHEDDAR, ALFACE, TOMATE, MILHO E BATATA PALHA' },
+                    { name: 'X-Salada', price: 17.00, desc: 'PÃO, CARNE, PRESUNTO, QUEIJO, ALFACE, TOMATE, MILHO E BATATA PALHA' },
+                    { name: 'Eggx-Burg', price: 17.00, desc: 'PÃO, CARNE, OVO, QUEIJO, ALFACE, TOMATE, MILHO E BATATA PALHA' },
+                    { name: 'X-Calabresa', price: 18.00, desc: 'PÃO, CARNE, CALABRESA, QUEIJO, ALFACE, TOMATE, MILHO E BATATA PALHA' },
+                    { name: 'X-Bacon', price: 19.00, desc: 'PÃO, CARNE, BACON, QUEIJO, ALFACE, TOMATE, MILHO E BATATA PALHA' },
+                    { name: 'Eggx-Calabresa', price: 20.00, desc: 'PÃO, CARNE, OVO, CALABRESA, QUEIJO, ALFACE, TOMATE, MILHO, BATATA PALHA' },
+                    { name: 'Eggx-Bacon', price: 20.00, desc: 'PÃO, CARNE, OVO, BACON, QUEIJO, ALFACE, TOMATE, MILHO, BATATA PALHA' },
+                    { name: 'Americano', price: 20.00, desc: 'PÃO, CARNE, QUEIJO, PRESUNTO, OVO, ALFACE, TOMATE, MILHO, BATATA PALHA' },
+                    { name: 'X-Tudo', price: 22.00, desc: 'PÃO, CARNE, BACON, CALABRESA, OVO, PRESUNTO, QUEIJO, ALFACE, TOMATE, MILHO, BATATA PALHA' },
+                    { name: 'Lanche da Casa', price: 26.00, desc: 'PÃO, CARNE, BACON, CALABRESA, OVO, PRESUNTO, QUEIJO, FRANGO, ALFACE, TOMATE, MILHO, BATATA PALHA' },
+                ],
+                frango: [
+                    { name: 'Hambúrguer de Frango', price: 12.00, desc: 'PÃO, FRANGO, ALFACE, TOMATE, MILHO E BATATA PALHA' },
+                    { name: 'Galles-X-Burger', price: 15.00, desc: 'PÃO, FRANGO, QUEIJO, ALFACE, TOMATE, MILHO E BATATA PALHA' },
+                    { name: 'Galles-Catupity-Burg', price: 15.00, desc: 'PÃO, FRANGO, CATUPIRY, ALFACE, TOMATE, MILHO E BATATA PALHA' },
+                    { name: 'Galles-Cheddar-Burg', price: 15.00, desc: 'PÃO, FRANGO, CHEDDAR, ALFACE, TOMATE, MILHO E BATATA PALHA' },
+                    { name: 'Galles-X-Salada', price: 17.00, desc: 'PÃO, FRANGO, PRESUNTO, QUEIJO, ALFACE, TOMATE, MILHO E BATATA PALHA' },
+                    { name: 'Galles-Eggx-Burg', price: 17.00, desc: 'PÃO, FRANGO, OVO, QUEIJO, ALFACE, TOMATE, MILHO E BATATA PALHA' },
+                    { name: 'Galles-X-Calabresa', price: 18.00, desc: 'PÃO, FRANGO, CALABRESA, QUEIJO, ALFACE, TOMATE, MILHO E BATATA PALHA' },
+                    { name: 'Galles-X-Bacon', price: 19.00, desc: 'PÃO, FRANGO, BACON, QUEIJO, ALFACE, TOMATE, MILHO E BATATA PALHA' },
+                    { name: 'Galles-Eggx-Calabresa', price: 20.00, desc: 'PÃO, FRANGO, OVO, CALABRESA, QUEIJO, ALFACE, TOMATE, MILHO E BATATA PALHA' },
+                    { name: 'Galles-Eggx-Bacon', price: 20.00, desc: 'PÃO, FRANGO, OVO, BACON, QUEIJO, ALFACE, TOMATE, MILHO E BATATA PALHA' },
+                    { name: 'Galles-Americano', price: 20.00, desc: 'PÃO, FRANGO, OVO, PRESUNTO, QUEIJO, ALFACE, TOMATE, MILHO E BATATA PALHA' },
+                ],
+                porcoes: [
+                    { name: 'Bife de boi', price: 6.00 }, { name: 'Porção de Frango', price: 6.00 },
+                    { name: 'Frango picado em cubos', price: 12.00 }, { name: 'Porção de Bacon', price: 3.50 }, 
+                    { name: 'Porção de Calabresa', price: 3.00 }, { name: 'Porção de Queijo', price: 4.00 }, 
+                    { name: 'Porção de Cheddar', price: 3.00 }, { name: 'Porção de Presunto', price: 2.50 }, 
+                    { name: 'Porção de Banana', price: 3.00 }, { name: 'Porção de Cebola', price: 2.00 }, 
+                    { name: 'Porção de Ovo', price: 2.00 },
+                ],
+                bebidas: [
+                    { name: 'Refrigerante 600ML', price: 10.00 }, { name: 'COCA E GUARANÁ 2 LITROS', price: 12.00 },
+                    { name: 'MINEIRINHO 2 LITROS', price: 10.00 }, { name: 'GUARAVITA', price: 2.00 },
+                    { name: 'COCA E GUARANÁ LATA', price: 5.00 }, { name: 'H2O LIMÃO E LIMONETO', price: 6.00 },
+                ]
+            };
+
+            const cart = [];
+
+            function formatCurrency(value) {
+                return value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+            }
+
+            function createMenuItem(item, index, category) {
+                const div = document.createElement('div');
+                div.className = 'menu-item-card relative bg-gray-800 rounded-lg p-4 flex flex-col h-full transition-all duration-300';
+                const hasDesc = item.desc && item.desc.length > 0;
+                const uniqueId = `${category}-${index}`;
+                div.dataset.name = item.name;
+
+                div.innerHTML = `
+                    <div class="quantity-badge absolute -top-2 -right-2 bg-fuchsia-500 text-white text-sm font-bold rounded-full h-7 w-7 flex items-center justify-center opacity-0 scale-75 transition-all duration-300"></div>
+                    <div class="flex-grow cursor-pointer item-content">
+                        <h4 class="font-bold text-xl">${item.name}</h4>
+                        ${hasDesc ? `<p class="text-gray-400 text-sm mt-1">${item.desc}</p>` : ''}
+                    </div>
+                    <div class="observation-box mt-2" id="obs-box-${uniqueId}">
+                        <textarea id="obs-text-${uniqueId}" class="w-full bg-gray-700 rounded p-2 text-sm text-white" rows="2" placeholder="Observações (ex: sem cebola)"></textarea>
+                    </div>
+                    <div class="flex justify-between items-center mt-4">
+                        <span class="text-xl font-bold text-fuchsia-400">${formatCurrency(item.price)}</span>
+                        <button class="add-to-cart-btn bg-fuchsia-600 hover:bg-fuchsia-700 text-white rounded-full w-10 h-10 flex items-center justify-center text-2xl font-bold transition-transform transform hover:rotate-90">+</button>
+                    </div>
+                `;
+
+                div.querySelector('.item-content').addEventListener('click', () => {
+                    document.getElementById(`obs-box-${uniqueId}`).classList.toggle('open');
+                });
+
+                const addButton = div.querySelector('.add-to-cart-btn');
+                addButton.addEventListener('click', () => {
+                    const observationText = document.getElementById(`obs-text-${uniqueId}`).value.trim();
+                    addToCart(item, observationText);
+                    
+                    const cartEl = document.getElementById('cart');
+                    cartEl.classList.add('shake');
+                    addButton.classList.add('clicked');
+                    setTimeout(() => {
+                        cartEl.classList.remove('shake');
+                        addButton.classList.remove('clicked');
+                    }, 500);
+                });
+                return div;
+            }
+
+            function renderMenu() {
+                const containers = {
+                    carne: document.getElementById('menu-carne-container'),
+                    frango: document.getElementById('menu-frango-container'),
+                    porcoes: document.getElementById('menu-porcoes-container'),
+                    bebidas: document.getElementById('menu-bebidas-container'),
+                };
+
+                for (const category in menuData) {
+                    menuData[category].forEach((item, index) => {
+                        containers[category].appendChild(createMenuItem(item, index, category));
+                    });
+                }
+            }
+
+            function addToCart(item, observation) {
+                const cartItem = {
+                    id: Date.now() + Math.random(),
+                    name: item.name,
+                    price: item.price,
+                    observation: observation
+                };
+                cart.push(cartItem);
+                updateCart();
+            }
+
+            function updateCart() {
+                const cartItemsContainer = document.getElementById('cart-items');
+                const checkoutButton = document.getElementById('checkout-button');
+                cartItemsContainer.innerHTML = '';
+
+                if (cart.length === 0) {
+                    cartItemsContainer.innerHTML = `<p class="text-gray-400 text-center mt-8">Seu carrinho está vazio.<br>Adicione um item do cardápio!</p>`;
+                    checkoutButton.disabled = true;
+                } else {
+                    checkoutButton.disabled = false;
+                    cart.forEach(item => {
+                        const itemElement = document.createElement('div');
+                        itemElement.className = 'flex justify-between items-start mb-3 bg-gray-700 p-2 rounded-md';
+                        itemElement.innerHTML = `
+                            <div class="flex-grow">
+                                <p class="font-semibold">${item.name}</p>
+                                ${item.observation ? `<p class="text-xs text-fuchsia-300 italic">Obs: ${item.observation}</p>` : ''}
+                            </div>
+                            <div class="flex items-center">
+                                <span class="font-semibold text-gray-300 mr-4">${formatCurrency(item.price)}</span>
+                                <button class="remove-item text-red-400 hover:text-red-500" data-id="${item.id}">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z" clip-rule="evenodd" /></svg>
+                                </button>
+                            </div>
+                        `;
+                        cartItemsContainer.appendChild(itemElement);
+                    });
+                }
+
+                const total = cart.reduce((sum, item) => sum + item.price, 0);
+                document.getElementById('cart-quantity').textContent = cart.length;
+                document.getElementById('cart-total').textContent = formatCurrency(total);
+                
+                addCartEventListeners();
+                updateMenuVisuals();
+            }
+
+            function updateMenuVisuals() {
+                const itemCounts = cart.reduce((acc, item) => {
+                    acc[item.name] = (acc[item.name] || 0) + 1;
+                    return acc;
+                }, {});
+
+                document.querySelectorAll('.menu-item-card').forEach(card => {
+                    const itemName = card.dataset.name;
+                    const quantity = itemCounts[itemName] || 0;
+                    
+                    const badge = card.querySelector('.quantity-badge');
+                    
+                    if (quantity > 0) {
+                        badge.textContent = `x${quantity}`;
+                        badge.classList.remove('opacity-0', 'scale-75');
+                        badge.classList.add('opacity-100', 'scale-100');
+                        card.classList.add('border-2', 'border-fuchsia-500', 'bg-gray-700');
+                        card.classList.remove('bg-gray-800');
+                    } else {
+                        badge.classList.add('opacity-0', 'scale-75');
+                        badge.classList.remove('opacity-100', 'scale-100');
+                        card.classList.remove('border-2', 'border-fuchsia-500', 'bg-gray-700');
+                        card.classList.add('bg-gray-800');
+                    }
+                });
+            }
+            
+            function addCartEventListeners() {
+                document.querySelectorAll('.remove-item').forEach(button => {
+                    button.addEventListener('click', (e) => {
+                        const itemId = parseFloat(e.currentTarget.dataset.id);
+                        const itemIndex = cart.findIndex(i => i.id === itemId);
+                        if (itemIndex > -1) {
+                            cart.splice(itemIndex, 1);
+                        }
+                        updateCart();
+                    });
+                });
+            }
+            
+            function showToast() {
+                const toast = document.getElementById('toast-notification');
+                toast.classList.add('show');
+                setTimeout(() => {
+                    toast.classList.remove('show');
+                }, 3000);
+            }
+
+            document.getElementById('checkout-button').addEventListener('click', () => {
+                if (cart.length === 0) return;
+
+                let message = "Olá, Lanchonete Souza! Gostaria de fazer o seguinte pedido:\n\n";
+                const groupedItems = {};
+                cart.forEach(item => {
+                    const key = item.name + (item.observation ? ` (Obs: ${item.observation})` : '');
+                    if (groupedItems[key]) {
+                        groupedItems[key].quantity++;
+                    } else {
+                        groupedItems[key] = { ...item, quantity: 1 };
+                    }
+                });
+
+                for(const key in groupedItems) {
+                    const item = groupedItems[key];
+                    message += `*${item.quantity}x* - ${item.name}\n`;
+                    if (item.observation) {
+                        message += `  _Obs: ${item.observation}_\n`;
+                    }
+                }
+
+                const total = cart.reduce((sum, item) => sum + item.price, 0);
+                message += `\n*Total:* ${formatCurrency(total)}`;
+                
+                const textarea = document.createElement('textarea');
+                textarea.value = message;
+                textarea.style.position = 'fixed';
+                document.body.appendChild(textarea);
+                textarea.select();
+                try {
+                    document.execCommand('copy');
+                    showToast();
+                } catch (err) {
+                    console.error('Falha ao copiar o texto: ', err);
+                }
+                document.body.removeChild(textarea);
+
+                const phoneNumber = "5522998564796";
+                const encodedMessage = encodeURIComponent(message);
+                const whatsappUrl = `https://wa.me/${phoneNumber}?text=${encodedMessage}`;
+                
+                window.open(whatsappUrl, '_blank');
+            });
+
+            renderMenu();
+            updateCart();
+        });
+    </script>
+
+</body>
+</html>
